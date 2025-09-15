@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kru Pai Classroom – Mental Math (Timed 120s, with Retry)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f5fbff; --ink:#0b2540; --muted:#5d7896;
+    --line:#cfe1ff; --pri:#4dafff; --pri2:#2e8de6;
+    --ok:#18b77a; --bad:#ff5b7d;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Fredoka,system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#f7fbff,#eef6ff)}
+  .app{display:flex;flex-direction:column;height:100%}
+  .hidden{display:none!important}
+
+  /* START screen */
+  .start{
+    flex:1;display:flex;align-items:center;justify-content:center;padding:24px
+  }
+  .card{
+    width:min(680px,92vw);background:#fff;border:1px solid var(--line);
+    border-radius:18px;box-shadow:0 10px 26px rgba(46,141,230,.12);padding:20px
+  }
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .logo{width:40px;height:40px;border-radius:12px;background:conic-gradient(#ff8a00,#ffd54d,#ff8a00);display:grid;place-items:center;color:#fff;font-weight:800}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  input[type="text"]{
+    width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:14px;font-size:16px
+  }
+  .btn{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border:none;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer}
+  .ghost{background:#fff;color:var(--pri2);border:2px solid var(--pri)}
+
+  /* GAME */
+  .topbar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:12px}
+  .meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+  .pill{padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:#f0f8ff;color:#3b5b7a;font-size:13px}
+  .timerBox{width:160px;background:#eaf3ff;border-radius:999px;overflow:hidden;border:1px solid var(--line);height:12px}
+  .timerBar{height:100%;width:100%;background:linear-gradient(90deg,#00c853,#ffd54d 60%,#ff5252)}
+  .timerText{font-weight:800}
+
+  .stage{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:16px}
+  .qwrap{width:min(680px,92vw)} 
+  .q{
+    font-size:clamp(28px,7vw,48px);font-weight:800;text-align:center;
+    background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 26px rgba(46,141,230,.12);padding:18px
+  }
+  .eq{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+  .ans{min-width:180px;display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;font-size:clamp(26px,6vw,40px);font-weight:800;border:2.5px dashed var(--line);border-radius:14px;background:#f8fbff;color:#3a5977}
+  .ans.good{border-style:solid;border-color:var(--ok);background:#eafff6;color:#095e3f}
+  .ans.bad{border-style:solid;border-color:var(--bad);background:#fff0f4;color:#8a1230}
+  .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+  .chip{font-size:13px;color:#3b5b7a;background:#f0f8ff;border:1px solid var(--line);padding:6px 10px;border-radius:999px}
+  .stars{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px;min-height:28px}
+
+  /* Star & Bomb */
+  .star{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff7d1,#ffd54d 60%,#ffa000);box-shadow:0 3px 8px rgba(255,200,0,.45);transform:scale(.8);animation:pop .35s ease forwards}
+  .bomb{
+    width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,#ffb3b3,#ff5252 60%,#b71c1c);
+    box-shadow:0 3px 8px rgba(255,80,80,.45); transform:scale(.8); animation:pop .35s ease forwards; position:relative;
+  }
+  .bomb:after{content:"";position:absolute;top:-6px;right:-2px;width:8px;height:8px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,#fff7d1,#ffd54d 60%,#ffa000);}
+  @keyframes pop{0%{transform:scale(.1) rotate(-20deg);opacity:.2}100%{transform:scale(1) rotate(0);opacity:1}}
+
+  /* Keypad */
+  .keypad{position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);padding:10px 12px}
+  .keys{width:min(680px,92vw);margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .key{padding:14px 0;text-align:center;font-size:22px;font-weight:800;border-radius:14px;background:#eaf5ff;color:#0e2c47;border:2px solid #bfe3ff;user-select:none;cursor:pointer}
+  .key.wide{grid-column:span 3}
+
+  /* DONE */
+  .done{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- START -->
+  <section id="start" class="start">
+    <div class="card">
+      <div class="brand">
+        <div class="logo">KP</div>
+        <div>
+          <div style="font-weight:800">Kru Pai Classroom</div>
+          <div style="font-size:12px;color:var(--muted)">Mental Math • Timed 120s</div>
+        </div>
+      </div>
+      <p style="margin:6px 0;color:#9c1a2f;background:#fff2f4;border:1px solid #ff9aa7;padding:8px 10px;border-radius:12px;">
+        กติกา: ภายใน 120 วินาที ทำโจทย์ได้มากที่สุด (สูงสุด 30 ข้อ) — <b>ตอบผิดได้แก้อีก 1 ครั้ง</b>; ถ้าผิดอีกครั้งจะข้ามข้อและขึ้นลูกระเบิด
+      </p>
+      <div class="row">
+        <div style="flex:1 1 260px">
+          <label>ชื่อนักเรียน</label>
+          <input id="player" type="text" placeholder="เช่น น้องพาย">
+        </div>
+      </div>
+      <div class="row">
+        <button id="btnStart" class="btn">เริ่มเกม</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="hidden">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">KP</div>
+        <div>
+          <div style="font-weight:800">Kru Pai Classroom</div>
+          <div style="font-size:12px;color:var(--muted)">Mental Math • Timed 120s</div>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="pill">ชื่อ: <b id="who">นักเรียน</b></div>
+        <div class="pill">ข้อที่ <b id="idx">1</b>/<b id="total">30</b></div>
+        <div class="pill">ดาวสะสม: <b id="starsCount">0</b></div>
+        <div class="pill" style="display:flex;align-items:center;gap:8px">
+          <span class="timerText" id="timeLeft">120s</span>
+          <div class="timerBox"><div id="timerBar" class="timerBar"></div></div>
+        </div>
+        <button id="btnReset" class="btn ghost">เริ่มใหม่</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="qwrap">
+        <div class="q">
+          <div class="eq"><span id="expr">—</span><span>=</span><span id="ans" class="ans">?</span></div>
+        </div>
+        <div class="chips">
+          <span class="chip">ผิดได้อีก: <b id="retryLeft">1</b> ครั้ง</span>
+        </div>
+        <div id="stars" class="stars"></div>
+      </div>
+    </div>
+
+    <div class="keypad">
+      <div class="keys" id="keys"></div>
+    </div>
+  </section>
+
+  <!-- DONE -->
+  <section id="done" class="done hidden">
+    <div class="card center">
+      <h2>สรุปผล ⏱</h2>
+      <p><b id="sumName">นักเรียน</b> ได้ดาวทั้งหมด <b id="sumStars">0</b> ดวง</p>
+      <p>ทำไปทั้งหมด <b id="sumIdx">0</b> / 30 ข้อ</p>
+      <div class="stars" id="finalStars"></div>
+      <div class="row" style="justify-content:center;margin-top:10px">
+        <button id="btnPlayAgain" class="btn">เล่นอีกครั้ง</button>
+        <button id="btnToHome" class="btn ghost">กลับหน้าแรก</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+
+const state={
+  name:"นักเรียน",
+  limit:30,
+  timeLimit:120,
+  idx:0,
+  stars:0,
+  current:{text:"",answer:0},
+  input:"",
+  timer:null,
+  timeLeft:120,
+  running:false,
+  retry:1 // เหลือสิทธิ์แก้ตัวในข้อนี้
+};
+
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function choice(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+/* ---------- โจทย์สุ่ม: + - × ÷ เน้นคิดเร็ว ---------- */
+function genExpr(){
+  const type=choice(["+","-","×","÷","×","+"]);
+  if(type==="+"){
+    const n = choice([2,3]);
+    const nums = Array.from({length:n}, ()=>rand(10,200));
+    return {text: nums.join(" + "), answer: nums.reduce((p,c)=>p+c,0)};
+  }
+  if(type==="-"){
+    let a=rand(60,220), b=rand(10,150);
+    if(b>a) [a,b]=[b,a];
+    return {text:`${a} - ${b}`, answer:a-b};
+  }
+  if(type==="×"){
+    const patterns = [
+      [choice([20,25,50]), rand(6,60)],
+      [10*choice([2,3,4,5,6,7,8,9]), choice([12,14,15,16,18,21,24,25,27,30])],
+      [choice([2,4,5,10,20,25]), rand(8,30), choice([2,5,10])]
+    ];
+    const factors = choice(patterns).filter(Boolean);
+    return {text:factors.join(" × "), answer:factors.reduce((p,c)=>p*c,1)};
+  }
+  if(type==="÷"){
+    const divisor=choice([2,3,4,5,6,8,10]);
+    const quotient=rand(2,40);
+    return {text:`${divisor*quotient} ÷ ${divisor}`, answer:quotient};
+  }
+}
+
+/* ---------- HUD & แสดงผล ---------- */
+function setHUD(){
+  $("#who").textContent = state.name;
+  $("#idx").textContent = Math.min(state.idx+1, state.limit);
+  $("#total").textContent = state.limit;
+  $("#starsCount").textContent = state.stars;
+  $("#retryLeft").textContent = state.retry;
+  $("#timeLeft").textContent = state.timeLeft+"s";
+  $("#timerBar").style.width = Math.max(0,(state.timeLeft/state.timeLimit)*100)+"%";
+}
+function showExpr(){
+  $("#expr").textContent = state.current.text;
+  const ans=$("#ans");
+  ans.textContent = state.input || "?";
+  ans.classList.remove("good","bad");
+}
+
+/* ---------- ดาว/ระเบิด ---------- */
+function addStar(){
+  state.stars += 1;
+  $("#starsCount").textContent = state.stars;
+  const s=document.createElement("span"); s.className="star"; $("#stars").appendChild(s);
+}
+function addBomb(){
+  const b=document.createElement("span"); b.className="bomb"; $("#stars").appendChild(b);
+}
+
+/* ---------- คีย์แพด ---------- */
+function pushDigit(d){
+  if(!state.running) return;
+  if(state.input.length>9) return;
+  state.input += d; showExpr();
+}
+function backspace(){
+  if(!state.running) return;
+  state.input = state.input.slice(0,-1); showExpr();
+}
+
+/* ---------- ตรวจคำตอบและตรรกะ "แก้ตัว 1 ครั้ง" ---------- */
+function submit(){
+  if(!state.running || state.input==="") return;
+  const correct = Number(state.input)===state.current.answer;
+  const ans=$("#ans");
+
+  if(correct){
+    ans.classList.add("good");
+    addStar(); // ถูก (รอบแรกหรือรอบสอง) ได้ดาว
+    setTimeout(next, 250);
+  }else{
+    ans.classList.add("bad");
+    if(state.retry>0){
+      // ให้แก้ตัวอีก 1 ครั้ง
+      state.retry -= 1;
+      setHUD();
+      // เคลียร์คำตอบเพื่อพิมพ์ใหม่
+      setTimeout(()=>{ state.input=""; showExpr(); }, 180);
+    }else{
+      // ผิดรอบสอง → วางระเบิดและไปข้อถัดไปอัตโนมัติ
+      addBomb();
+      setTimeout(next, 250);
+    }
+  }
+}
+
+/* ---------- เดินเกม/จับเวลา ---------- */
+function next(){
+  if(state.idx >= state.limit-1){ finish(); return; }
+  state.idx += 1;
+  state.current = genExpr();
+  state.input = "";
+  state.retry = 1; // รีเซ็ตสิทธิ์แก้ตัวสำหรับข้อใหม่
+  setHUD(); showExpr();
+}
+
+function startTimer(){
+  clearInterval(state.timer);
+  state.timeLeft = state.timeLimit;
+  state.timer = setInterval(()=>{
+    if(!state.running) return;
+    state.timeLeft -= 1;
+    setHUD();
+    if(state.timeLeft<=0){ finish(); }
+  }, 1000);
+}
+
+/* ---------- โฟลว์หน้า/ปุ่ม ---------- */
+function enterGame(){
+  $("#start").classList.add("hidden");
+  $("#done").classList.add("hidden");
+  $("#game").classList.remove("hidden");
+}
+function enterStart(){
+  $("#game").classList.add("hidden");
+  $("#done").classList.add("hidden");
+  $("#start").classList.remove("hidden");
+}
+function enterDone(){
+  $("#game").classList.add("hidden");
+  $("#start").classList.add("hidden");
+  $("#done").classList.remove("hidden");
+}
+
+function start(){
+  state.name = ($("#player").value||"นักเรียน").trim();
+  state.idx=0; state.stars=0; state.input=""; state.retry=1;
+  state.current = genExpr();
+  state.timeLeft = state.timeLimit;
+  state.running = true;
+  $("#stars").innerHTML = "";
+  enterGame();
+  setHUD(); showExpr();
+  startTimer();
+}
+
+function finish(){
+  if(!state.running) return;
+  state.running = false;
+  clearInterval(state.timer);
+  // สรุปผล
+  $("#sumName").textContent = state.name;
+  $("#sumStars").textContent = state.stars;
+  $("#sumIdx").textContent = state.idx+1;
+  const fin = $("#finalStars"); fin.innerHTML="";
+  for(let i=0;i<state.stars;i++){ const s=document.createElement("span"); s.className="star"; fin.appendChild(s); }
+  enterDone();
+}
+
+/* ---------- สร้างปุ่มคีย์แพด + คีย์บอร์ดจริง ---------- */
+(function buildKeys(){
+  const keys=["7","8","9","4","5","6","1","2","3","0","⌫","ส่ง"];
+  const box=$("#keys"); box.innerHTML="";
+  keys.forEach(k=>{
+    const b=document.createElement("div");
+    b.className="key"+(k==="ส่ง"?" wide":"");
+    b.textContent=k;
+    b.onclick = ()=>{
+      if(k==="⌫") backspace();
+      else if(k==="ส่ง") submit();
+      else pushDigit(k);
+    };
+    box.appendChild(b);
+  });
+  document.addEventListener("keydown",(e)=>{
+    if($("#game").classList.contains("hidden")) return;
+    if(e.key>="0"&&e.key<="9") pushDigit(e.key);
+    else if(e.key==="Backspace") backspace();
+    else if(e.key==="Enter") submit();
+  });
+})();
+
+/* ---------- ปุ่มหน้าเริ่ม/จบ ---------- */
+$("#btnStart").onclick = start;
+$("#btnReset").onclick = start;
+$("#btnPlayAgain").onclick = start;
+$("#btnToHome").onclick = enterStart;
+</script>
+</body>
+</html>
